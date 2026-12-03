@@ -4,6 +4,7 @@ require_once __DIR__ . "/../model/entites/mission.php";
 require_once __DIR__ . "/../model/DAO/DAOStudent.php";
 require_once __DIR__ . "/../../model/entites/recipientStudent.php";
 require_once __DIR__ . "/../../exception/ExceptionNullResult.php";
+require_once __DIR__ . "/../../model/entites/student.php";
 
 
 class serviceStudent implements StudentService
@@ -17,37 +18,40 @@ class serviceStudent implements StudentService
 
     public function findbyemail(string $email, string $password): ?User
     {
-        if(!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new InvalidArgumentException("Email inválido: $email");
         }
 
         $user = $this->daoStudent->findByEmail($email);
-        if($user === null) {
+        if ($user === null) {
             throw new ExceptionNullResult("Nenhum usuário encontrado com o email fornecido.");
         }
 
-        if(!password_verify($password, $user->getPassword())) {
+        if (!password_verify($password, $user->getPassword())) {
             throw new InvalidArgumentException("Senha incorreta para o email fornecido.");
         }
 
         return $user;
     }
 
-    public function Findtasks(User $user): ?array
+    public function findTasks(User $student): array
     {
-        if(!$this->daoStudent->findTasks($user->getId())) {
-            throw new ExceptionNullResult("Nenhuma tarefa encontrada para o usuário fornecido.");
+        $quests = $this->daoStudent->findQuest($student->getId());
+
+        if (empty($quests)) {
+            throw new ExceptionNullResult("No quests found");
         }
-        return $this->daoStudent->findTasks($user->getId());
+
+        return $quests;
     }
 
-    public function sendPayment_proof(int $idStudent, PaymentProof $paymentProof): ?bool
+    public function sendPayment_proof(student $student, PaymentProof $paymentProof): ?bool
     {
-        if(!$this->daoStudent->sendReceipt($paymentProof)) {
+        $questSend = $this->daoStudent->sendReceipt($paymentProof,$student);
+        if (!$questSend) {
             throw new ExceptionNullResult("Falha ao enviar o comprovante de pagamento.");
         }
-        return $this->daoStudent->sendReceipt($paymentProof);
+        return $questSend;
     }
 }
 
-?>
