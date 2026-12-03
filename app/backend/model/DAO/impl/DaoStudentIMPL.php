@@ -9,6 +9,7 @@ require_once __DIR__ . "/../../entites/quest.php";
 require_once __DIR__ . "/../../entites/recipientStudent.php";
 require_once __DIR__ . "/../../exception/ExceptionAlreadyExist.php";
 require_once __DIR__ . "/../../entites/PaymentProof.php";
+require_once __DIR__ . "/../../enums/questStatus.php";
 class DaoStudentIMPL implements DAOstudent
 {
     private PDO $conn;
@@ -38,7 +39,7 @@ class DaoStudentIMPL implements DAOstudent
     }
 
 
-    public function findTasks(int $studentId): ?array
+    public function findQuest(int $studentId): ?array
     {
         try {
             $stmt = $this->conn->prepare("SELECT * FROM quest WHERE student_id = :studentId");
@@ -72,16 +73,18 @@ class DaoStudentIMPL implements DAOstudent
 
 
 
-    //TODO
-    //criar a classe PaymentProof
-    public function sendReceipt(PaymentProof $proof): ?bool
+    
+    public function sendReceipt(PaymentProof $proof, User $student): ?bool
     {
+        if (!($student instanceof Student)) {
+            throw new InvalidArgumentException("Esperado uma instância de Student.");
+        }
         try {
             $this->conn->beginTransaction();
 
             // 1. Insere o comprovante enviado pelo aluno na tabela payment_proof
             $sqlProof = "INSERT INTO payment_proof (quest_idquest, student_idstudent, CodePix, EmailSended, DatePaid) 
-             VALUES (:quest_idquest, :student_idstudent, :CodePix, :EmailSended, :DatePaid)";
+            VALUES (:quest_idquest, :student_idstudent, :CodePix, :EmailSended, :DatePaid)";
             $stmtProof = $this->conn->prepare($sqlProof);
             $stmtProof->bindValue(':quest_idquest', $proof->getQuestId(), PDO::PARAM_INT);
             $stmtProof->bindValue(':student_idstudent', $proof->getStudentId(), PDO::PARAM_INT);
@@ -91,11 +94,12 @@ class DaoStudentIMPL implements DAOstudent
             $stmtProof->execute();
 
             //2. Atualiza o status da tarefa na tabela quest e o valor restante
-            $sqlQuest = "UPDATE quest SET `status` = :statusQuest, priceTotal = priceTotal - :valuePaid WHERE idquest = :quest_idquest";
+            $sqlQuest = "UPDATE quest SET `status` = :statusQuest, priceTotal = priceTotal - :valuePaid WHERE idquest = :quest_idquest AND student_idstudent = :student_idstudent";
             $stmtQuest = $this->conn->prepare($sqlQuest);
-            $stmtQuest->bindValue(':status', self::DiscouverStatusQuest($proof->getValuePaid()));
-            $stmtQuest->bindValue(':valuePaid', $proof->getValuePaid());
+            $stmtQuest->bindValue(':valuePaid', $proof->getValuePaid(), PDO::PARAM_INT);
             $stmtQuest->bindValue(':quest_idquest', $proof->getQuestId(), PDO::PARAM_INT);
+            $stmtQuest->bindValue(':student_idstudent', $student->getId(), PDO::PARAM_INT);
+            $stmtQuest->bindValue(':status', $this->DiscouverStatusQuest($proof->getValuePaid(),$proof->getIdQuest(),$student)->value,PDO::PARAM_STR);
             $stmtQuest->execute();
 
             $this->conn->commit();
@@ -109,7 +113,38 @@ class DaoStudentIMPL implements DAOstudent
         }
     }
 
-    private function DiscouverStatusQuest(int $valuePaid) : string {
-        $sql = ""
+
+
+    
+    //Esse método retona o status atual da quest
+    private function DiscouverStatusQuest(int $valuePaid, int $questId, student $Student): StatusQuest 
+    {
+        $sql = "SELECT priceTotal , `status` FROM quest WHERE idquest = :idquest AND  student_idstudent = :student_idstudent";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bindValue(':idquest', $questId, PDO::PARAM_INT);
+        $stmt->bindValue(':student_idstudent', $Student->getId(), PDO::PARAM_INT);
+        $stmt->execute();
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        $priceTotal = $result['priceTotal'];
+        $rest = bcsub($priceTotal, $valuePaid, 2);
+
+        $quest = $this->findQuestInArray($Student, $questId);
+        if ($rest == 0) {
+            $quest->setStatus(StatusQuest::Zerado);
+            return $quest->getStatus();
+        }
+            $quest->setStatus(StatusQuest::Pendente);
+            return $quest->getStatus();
+        
+    }
+
+    //Encontra o a quest desejada, percorrendo uma vetor de quest em student, verificando pelo id;
+    private function findQuestInArray(student $student, int $idquest) : quest {
+        $arrayQuest = $student->getQuest();
+        foreach($arrayQuest as $quest){
+            if ($quest->getid()== $idquest) {
+                return $quest;
+            }
+        }
     }
 }
