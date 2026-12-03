@@ -43,7 +43,7 @@ class DaoadmIMPL implements DAOadm
     public function findStudent(int $idAdm): ?array
     {
         try {
-            $stmt = $this->conn->prepare("SELECT * FROM student WHERE adm_id = :idAdm");
+            $stmt = $this->conn->prepare("SELECT * FROM student WHERE adm_id = :idAdm ORDER BY `name` DESC");
             $stmt->bindValue(':idAdm', $idAdm, PDO::PARAM_INT);
             $stmt->execute();
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);

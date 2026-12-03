@@ -6,7 +6,7 @@ class quest
 {
     private ?int $id;
     private int $admId;
-    private int $studentId;
+    private ?int $studentId = null;
     private string $name;
     private string $description;
     private float $totalPrice;
@@ -17,7 +17,7 @@ class quest
     public function __construct(
         ?int $id = null,
         int $admId = 0,
-        int $studentId = 0,
+        ?int $studentId = null,
         string $name = '',
         string $description = '',
         float $totalPrice = 0.0,
