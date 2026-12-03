@@ -10,8 +10,8 @@ class quest
     private string $name;
     private string $description;
     private float $totalPrice;
-    private string $originalDate;
-    private string $limitDate;
+    private DateTime $originalDate;
+    private DateTime $limitDate;
     private  StatusQuest $status;
 
     public function __construct(
@@ -21,8 +21,8 @@ class quest
         string $name = '',
         string $description = '',
         float $totalPrice = 0.0,
-        string $originalDate = '',
-        string $limitDate = '',
+        DateTime $originalDate = null,
+        DateTime $limitDate = null,
         StatusQuest $status = null
     ) {
         $this->id = $id;
@@ -31,8 +31,8 @@ class quest
         $this->name = $name;
         $this->description = $description;
         $this->totalPrice = $totalPrice;
-        $this->originalDate = $originalDate ?: date('Y-m-d');
-        $this->limitDate = $limitDate;
+        $this->originalDate = $originalDate ;
+        $this->limitDate = $limitDate ;
         $this->status = $status;
     }
 
@@ -54,11 +54,11 @@ class quest
     public function getTotalPrice(): float { return $this->totalPrice; }
     public function setTotalPrice(float $totalPrice): void { $this->totalPrice = $totalPrice; }
 
-    public function getOriginalDate(): string { return $this->originalDate; }
-    public function setOriginalDate(string $originalDate): void { $this->originalDate = $originalDate; }
+    public function getOriginalDate(): DateTime { return $this->originalDate; }
+    public function setOriginalDate(DateTime $originalDate): void { $this->originalDate = $originalDate; }
 
-    public function getLimitDate(): string { return $this->limitDate; }
-    public function setLimitDate(string $limitDate): void { $this->limitDate = $limitDate; }
+    public function getLimitDate(): DateTime { return $this->limitDate; }
+    public function setLimitDate(DateTime $limitDate): void { $this->limitDate = $limitDate; }
 
     public function getStatus(): StatusQuest { return $this->status; }
     public function setStatus(StatusQuest $status): void { $this->status = $status; }

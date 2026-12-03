@@ -10,18 +10,18 @@ class Receipt
     private ?int $reviewedByAdmId;
     private float $amountPaid;
     private string $receiptCode;
-    private string $paidAt;
-    private ?string $createdAt;
+    private DateTime $paidAt;
+    private ?DateTime $createdAt;
 
     public function __construct(
         int $questId,
         int $studentId,
         float $amountPaid,
         string $receiptCode,
-        string $paidAt,
+        DateTime $paidAt,
         ?int $reviewedByAdmId = null,
         ?int $id = null,
-        ?string $createdAt = null
+        ?DateTime $createdAt = null
     ) {
         $this->id = $id;
         $this->questId = $questId;
@@ -93,22 +93,22 @@ class Receipt
         $this->receiptCode = $receiptCode;
     }
 
-    public function getPaidAt(): string
+    public function getPaidAt(): DateTime
     {
         return $this->paidAt;
     }
 
-    public function setPaidAt(string $paidAt): void
+    public function setPaidAt(DateTime $paidAt): void
     {
         $this->paidAt = $paidAt;
     }
 
-    public function getCreatedAt(): ?string
+    public function getCreatedAt(): ?DateTime
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(?string $createdAt): void
+    public function setCreatedAt(?DateTime $createdAt): void
     {
         $this->createdAt = $createdAt;
     }

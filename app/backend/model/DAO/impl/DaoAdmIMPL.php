@@ -20,20 +20,20 @@ class DaoadmIMPL implements DAOadm
     {
         try {
             $stmt = $this->conn->prepare("SELECT * FROM adm WHERE email = :email");
-        $stmt->bindValue(':email', $email);
-        $stmt->execute();
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+            $stmt->bindValue(':email', $email);
+            $stmt->execute();
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($result) {
-            return new Adm(
-                $result['id'],
-                $result['full_name'],
-                $result['email'],
-                $result['password']
-            );
-        }
+            if ($result) {
+                return new Adm(
+                    $result['id'],
+                    $result['full_name'],
+                    $result['email'],
+                    $result['password']
+                );
+            }
 
-        return null;
+            return null;
         } catch (\PDOException $th) {
             error_log("Database connection error: " . $th->getMessage(), $th->getCode(), $th->getFile(), $th->getLine());
             throw new ExceptionDatabase("Erro ao buscar administrador: " . $th->getMessage());
@@ -74,7 +74,7 @@ class DaoadmIMPL implements DAOadm
         try {
             $this->conn->beginTransaction();
 
-            $sql = "INSERT INTO quest (adm_id, student_id, name, description, total_price, original_date, limit_date, status) 
+            $sql = "INSERT INTO quest (adm_id, student_id, `name`, `description`, total_price, original_date, limit_date, `status`) 
                 VALUES (:adm_id, :student_id, :name, :description, :total_price, :original_date, :limit_date, :status)";
 
             $stmt = $this->conn->prepare($sql);
@@ -84,8 +84,8 @@ class DaoadmIMPL implements DAOadm
             $stmt->bindValue(':description', $quest->getDescription());
             $stmt->bindValue(':total_price', $quest->getTotalPrice());
             $stmt->bindValue(':original_date', $quest->getOriginalDate());
-            $stmt->bindValue(':limit_date', $quest->getLimitDate());
-            $stmt->bindValue(':status', $quest->getStatus());
+            $stmt->bindValue(':limit_date', $quest->getLimitDate()->format('Y-m-d'),PDO::PARAM_STR);
+            $stmt->bindValue(':status', $quest->getStatus()->value,PDO::PARAM_STR);
 
             $stmt->execute();
             $this->conn->commit();
