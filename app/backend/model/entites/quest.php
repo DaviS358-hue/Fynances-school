@@ -1,5 +1,7 @@
 <?php
 
+require_once  __DIR__ . "/../enums/questStatus.php";
+
 class quest
 {
     private ?int $id;
@@ -10,7 +12,7 @@ class quest
     private float $totalPrice;
     private string $originalDate;
     private string $limitDate;
-    private string $status;
+    private  StatusQuest $status;
 
     public function __construct(
         ?int $id = null,
@@ -21,7 +23,7 @@ class quest
         float $totalPrice = 0.0,
         string $originalDate = '',
         string $limitDate = '',
-        string $status = 'aberta'
+        StatusQuest $status = null
     ) {
         $this->id = $id;
         $this->admId = $admId;
@@ -58,6 +60,6 @@ class quest
     public function getLimitDate(): string { return $this->limitDate; }
     public function setLimitDate(string $limitDate): void { $this->limitDate = $limitDate; }
 
-    public function getStatus(): string { return $this->status; }
-    public function setStatus(string $status): void { $this->status = $status; }
+    public function getStatus(): StatusQuest { return $this->status; }
+    public function setStatus(StatusQuest $status): void { $this->status = $status; }
 }

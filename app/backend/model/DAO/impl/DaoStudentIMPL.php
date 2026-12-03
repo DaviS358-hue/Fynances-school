@@ -8,6 +8,7 @@ require_once __DIR__ . "/../../../config/ExceptionDatabase.php";
 require_once __DIR__ . "/../../entites/quest.php";
 require_once __DIR__ . "/../../entites/recipientStudent.php";
 require_once __DIR__ . "/../../exception/ExceptionAlreadyExist.php";
+require_once __DIR__ . "/../../entites/PaymentProof.php";
 class DaoStudentIMPL implements DAOstudent
 {
     private PDO $conn;
@@ -49,14 +50,14 @@ class DaoStudentIMPL implements DAOstudent
 
             foreach ($rows as $row) {
                 $quests[] = new Quest(
-                    (int) $row['id'],
-                    (int) $row['adm_id'],
-                    (int) $row['student_id'],
+                    (int) $row['idquest'],
+                    (int) $row['adm_idadm'],
+                    (int) $row['student_idstudent'],
                     $row['name'],
                     $row['description'],
-                    (float) $row['total_price'],
-                    $row['original_date'],
-                    $row['limit_date'],
+                    (float) $row['price_total'],
+                    $row['originalDate'],
+                    $row['limitDate'],
                     $row['status']
                 );
             }
@@ -71,29 +72,32 @@ class DaoStudentIMPL implements DAOstudent
 
 
 
-
-    public function sendReceipt(PaymentProof $proof,String $newStatusQuest): ?bool
+    //TODO
+    //criar a classe PaymentProof
+    public function sendReceipt(PaymentProof $proof): ?bool
     {
         try {
             $this->conn->beginTransaction();
 
             // 1. Insere o comprovante enviado pelo aluno na tabela payment_proof
-            $sqlProof = "INSERT INTO payment_proof (quest_id, student_id, idCodePix, valuePaid, paid_at) 
-                     VALUES (:quest_id, :student_id, :idCodePix, :valuePaid, :paid_at)";
+            $sqlProof = "INSERT INTO payment_proof (quest_idquest, student_idstudent, CodePix, EmailSended, DatePaid) 
+             VALUES (:quest_idquest, :student_idstudent, :CodePix, :EmailSended, :DatePaid)";
             $stmtProof = $this->conn->prepare($sqlProof);
-            $stmtProof->bindValue(':quest_id', $proof->getQuestId(), PDO::PARAM_INT);
-            $stmtProof->bindValue(':student_id', $proof->getStudentId(), PDO::PARAM_INT);
-            $stmtProof->bindValue(':idCodePix', $proof->getIdCodePix());
-            $stmtProof->bindValue(':valuePaid', $proof->getValuePaid());
-            $stmtProof->bindValue(':paid_at', $proof->getPaidAt());
+            $stmtProof->bindValue(':quest_idquest', $proof->getQuestId(), PDO::PARAM_INT);
+            $stmtProof->bindValue(':student_idstudent', $proof->getStudentId(), PDO::PARAM_INT);
+            $stmtProof->bindValue(':CodePix', $proof->getIdCodePix());
+            $stmtProof->bindValue(':EmailSended', $proof->getValuePaid());
+            $stmtProof->bindValue(':DatePaid', $proof->getPaidAt()->format('Y-m-d'), PDO::PARAM_STR);
             $stmtProof->execute();
-            // todo ajeita depois
-            // 2. Atualiza o status da quest para 'aguardando_pagamento' na mesma transação
-            $sqlQuest = "UPDATE quest SET `status` = ':newStatusQuest' WHERE id = :quest_id";
+
+            //2. Atualiza o status da tarefa na tabela quest e o valor restante
+            $sqlQuest = "UPDATE quest SET `status` = :statusQuest, priceTotal = priceTotal - :valuePaid WHERE idquest = :quest_idquest";
             $stmtQuest = $this->conn->prepare($sqlQuest);
-            $stmtQuest->bindValue(':newStatusQuest',$newStatusQuest);
-            $stmtQuest->bindValue(':quest_id', $proof->getQuestId(), PDO::PARAM_INT);
+            $stmtQuest->bindValue(':status', self::DiscouverStatusQuest($proof->getValuePaid()));
+            $stmtQuest->bindValue(':valuePaid', $proof->getValuePaid());
+            $stmtQuest->bindValue(':quest_idquest', $proof->getQuestId(), PDO::PARAM_INT);
             $stmtQuest->execute();
+
             $this->conn->commit();
             return true;
         } catch (PDOException $e) {
@@ -105,5 +109,7 @@ class DaoStudentIMPL implements DAOstudent
         }
     }
 
-   
+    private function DiscouverStatusQuest(int $valuePaid) : string {
+        $sql = ""
+    }
 }

@@ -6,13 +6,16 @@ abstract class User
     protected string $email;
     protected string $nome;
     protected string $password;
+    /** @var Quest[] */ 
+    protected array $quest;
 
-    public function __construct(?int $id = null, string $nome = '', string $email = '', string $password = '')
+    public function __construct(?int $id = null, string $nome = '', string $email = '', string $password = '', array $quest = [])
     {
         $this->id = $id;
         $this->nome = $nome;
         $this->email = $email;
         $this->password = $password;
+        $this->quest = $quest;
     }
 
     public function getId(): ?int
@@ -45,5 +48,15 @@ abstract class User
     public function setPassword(string $password): void
     {
         $this->password = $password;
+    }
+
+    public function getQuest(): array
+    {
+        return $this->quest;
+    }
+
+    public function setQuest(array $quest): void
+    {
+        $this->quest = $quest;
     }
 }
