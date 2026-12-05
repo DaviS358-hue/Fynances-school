@@ -16,10 +16,10 @@ class serviceStudent implements StudentService
         $this->daoStudent = $daoStudent;
     }
 
-    public function findbyemail(string $email, string $password): ?User
+    public function findbyemail(string $email, string $password): student
     {
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidArgumentException("Email inválido: $email");
+        if (!preg_match('/^fri\d+@aluno\.firjansenaisesi\.com\.br$/i', $email)) {
+            throw new InvalidArgumentException("Email");
         }
 
         $user = $this->daoStudent->findByEmail($email);
@@ -28,7 +28,7 @@ class serviceStudent implements StudentService
         }
 
         if (!password_verify($password, $user->getPassword())) {
-            throw new InvalidArgumentException("Senha incorreta para o email fornecido.");
+            throw new InvalidArgumentException("Password");
         }
 
         return $user;
@@ -47,11 +47,10 @@ class serviceStudent implements StudentService
 
     public function sendPayment_proof(student $student, PaymentProof $paymentProof): ?bool
     {
-        $questSend = $this->daoStudent->sendReceipt($paymentProof,$student);
+        $questSend = $this->daoStudent->sendReceipt($paymentProof, $student);
         if (!$questSend) {
             throw new ExceptionNullResult("Falha ao enviar o comprovante de pagamento.");
         }
         return $questSend;
     }
 }
-
