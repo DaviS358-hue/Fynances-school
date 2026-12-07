@@ -1,13 +1,7 @@
 <?php
-require_once __DIR__ . "/../entites/User.php";
-require_once __DIR__ . "/../entites/quest.php";
-require_once __DIR__ . "/../entites/adm.php";
-require_once __DIR__ . "/../entites/student.php";
-require_once __DIR__ . "/DAOadm.php";
-require_once __DIR__ . "/../../exception/ExceptionNullResult.php";
-require_once __DIR__ . "/../../../config/ExceptionDatabase.php";
 
-class DaoadmIMPL implements DAOadm
+
+class DaoAdmIMPL implements DAOadm
 {
     private PDO $conn;
 

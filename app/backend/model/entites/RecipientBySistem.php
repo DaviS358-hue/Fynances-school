@@ -2,7 +2,7 @@
 
 
 // recibo criado pelo sistema
-class Receipt
+class RecipientBySistem
 {
     private ?int $id;
     private int $questId;

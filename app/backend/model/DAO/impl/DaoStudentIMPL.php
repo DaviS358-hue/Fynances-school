@@ -110,6 +110,7 @@ class DaoStudentIMPL implements DAOstudent
                 throw new ExceptionAlreadyExist("Este comprovante Pix já foi enviado anteriormente.");
             }
             throw new ExceptionDatabase("Erro ao registrar comprovante de pagamento: " . $e->getMessage());
+            return false;
         }
     }
 

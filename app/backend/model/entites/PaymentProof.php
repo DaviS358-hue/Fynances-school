@@ -1,5 +1,5 @@
 <?php
-class PaymentProof{
+class paymentProof{
     private int $id;
     private int $studentId;
     private int $idQuest;

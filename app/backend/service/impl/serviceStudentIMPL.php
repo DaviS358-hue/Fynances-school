@@ -1,14 +1,26 @@
 <?php
+require_once __DIR__ . '/../../../../vendor/autoload.php';
 require_once __DIR__ . "/../model/entites/User.php";
 require_once __DIR__ . "/../model/entites/mission.php";
 require_once __DIR__ . "/../model/DAO/DAOStudent.php";
 require_once __DIR__ . "/../../model/entites/recipientStudent.php";
+require_once __DIR__ . "/../../model/entites/paymentProof.php";
 require_once __DIR__ . "/../../exception/ExceptionNullResult.php";
 require_once __DIR__ . "/../../model/entites/student.php";
+require_once __DIR__ . '/../serviceStudent.php';
+
+use Smalot\PdfParser\Parser;
+use thiagoalessio\TesseractOCR\TesseractOCR;
 
 
-class serviceStudent implements StudentService
+class serviceStudentIMPL implements serviceStudent
 {
+    private const EMAIL_DESTINO_OBRIGATORIO = 'gabrielaraujomelo14@gmail.com';
+    private const TIPOS_PERMITIDOS = [
+        'application/pdf',
+        'image/png',
+        'image/jpeg'
+    ];
     private DAOstudent $daoStudent;
 
     public function __construct(DAOstudent $daoStudent)
@@ -42,15 +54,98 @@ class serviceStudent implements StudentService
            return null;
         }
 
+
         return $quests;
     }
 
-    public function sendPayment_proof(student $student, PaymentProof $paymentProof): ?bool
+    public function sendPayment_proof(student $student, array $paymentProof, int $idQuest): ?bool
     {
-        $questSend = $this->daoStudent->sendReceipt($paymentProof, $student);
-        if (!$questSend) {
-            throw new ExceptionNullResult("Falha ao enviar o comprovante de pagamento.");
+        $proof = $this->extractPaymentProofData($paymentProof, $student->getId(), $idQuest);
+        return $this->daoStudent->sendReceipt($proof, $student);
+    }
+
+    private function extractPaymentProofData(array $arquivo, int $studentId, int $idQuest): paymentProof
+    {
+        if (!isset($arquivo['error']) || $arquivo['error'] !== UPLOAD_ERR_OK) {
+            throw new Exception('Erro ao enviar o arquivo do comprovante.');
         }
-        return $questSend;
+
+        if (empty($arquivo['tmp_name']) || !is_uploaded_file($arquivo['tmp_name']) && !is_file($arquivo['tmp_name'])) {
+            throw new Exception('Arquivo do comprovante não encontrado.');
+        }
+
+        // Valida o MIME type real do arquivo no servidor
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($arquivo['tmp_name']);
+
+        if (!in_array($mimeType, self::TIPOS_PERMITIDOS, true)) {
+            throw new Exception('Formato inválido. Envie o comprovante em PDF, PNG ou JPEG.');
+        }
+
+        // Extrai o texto bruto conforme o formato (PDF ou Imagem)
+        $textoBruto = match ($mimeType) {
+            'application/pdf' => $this->extractTextFromPdf($arquivo['tmp_name']),
+            'image/png', 'image/jpeg' => $this->extractTextFromImage($arquivo['tmp_name']),
+        };
+
+        $textoLimpo = preg_replace('/\s+/', ' ', $textoBruto);
+
+        // 1. Extrai e valida o e-mail da chave Pix no comprovante
+        preg_match_all('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', $textoLimpo, $matchesEmail);
+        $emailsEncontrados = array_map('strtolower', $matchesEmail[0] ?? []);
+
+        if (!in_array(self::EMAIL_DESTINO_OBRIGATORIO, $emailsEncontrados, true)) {
+            throw new Exception('Comprovante inválido: o destinatário do Pix deve ser ' . self::EMAIL_DESTINO_OBRIGATORIO);
+        }
+
+        // 2. Extrai valuePaid (ex: R$ 150,00 -> 150.00)
+        preg_match('/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})/', $textoLimpo, $matchValor);
+        if (!isset($matchValor[1])) {
+            throw new Exception('Não foi possível identificar o valor pago no comprovante.');
+        }
+        $valuePaid = (float) str_replace(['.', ','], ['', '.'], $matchValor[1]);
+
+        // 3. Extrai o EndToEndId Pix (E seguido por 32 caracteres alfanuméricos)
+        preg_match('/\bE[A-Za-z0-9]{32}\b/i', $textoLimpo, $matchE2E);
+        if (!isset($matchE2E[0])) {
+            throw new Exception('Código da transação Pix (E2E) não encontrado no comprovante.');
+        }
+        $codePix = $matchE2E[0];
+
+        // 4. Extrai paidAt (Data e hora, convertendo para DateTime)
+        preg_match('/(\d{2}\/\d{2}\/\d{4})(?:\s*(?:às|-)?\s*(\d{2}:\d{2}(?::\d{2})?))?/i', $textoLimpo, $matchData);
+        if (isset($matchData[1])) {
+            $hora = $matchData[2] ?? '00:00:00';
+            if (strlen($hora) === 5) {
+                $hora .= ':00';
+            }
+            $paidAt = DateTime::createFromFormat('d/m/Y H:i:s', "{$matchData[1]} {$hora}") ?: new DateTime();
+        } else {
+            $paidAt = new DateTime();
+        }
+
+        return new paymentProof(
+            0,
+            $studentId,
+            $codePix,
+            self::EMAIL_DESTINO_OBRIGATORIO,
+            $idQuest,
+            $valuePaid,
+            $paidAt
+        );
+    }
+
+    private function extractTextFromPdf(string $caminhoArquivo): string
+    {
+        $parser = new Parser();
+        $pdf = $parser->parseFile($caminhoArquivo);
+        return $pdf->getText();
+    }
+
+    private function extractTextFromImage(string $caminhoArquivo): string
+    {
+        $ocr = new TesseractOCR($caminhoArquivo);
+        $ocr->executable('C:\\Program Files\\Tesseract-OCR\\tesseract.exe');
+        return $ocr->lang('por')->run();
     }
 }

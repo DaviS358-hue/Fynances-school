@@ -1,5 +1,5 @@
 <?php
-session_start();
+
 require_once __DIR__ . "/../service/serviceStudent.php";
 require_once __DIR__ . "/../model/entites/student.php";
 
@@ -15,11 +15,12 @@ class StudentController
 
     public function authenticate(string $email, string $password): void
     {
+        session_start();
         try {
             $_SESSION["student"] = $this->service->findbyemail($email, $password);
             $_SESSION["quests"] = $this->service->Findtasks($_SESSION["student"]);
             header("Location: ../../frontend/view/student/dashboard.php");
-            exit();          
+            exit();
         } catch (\ExceptionDatabase $e) {
             $this->redirectWithErrorLogin("1");
         } catch (\InvalidArgumentException $e) {
@@ -27,16 +28,27 @@ class StudentController
                 $this->redirectWithErrorLogin("2");
             } elseif ($e->getMessage() === "Password") {
                 $this->redirectWithErrorLogin("4");
-            } 
+            }
         } catch (\ExceptionNullResult $e) {
-            
+
             if ($e->getMessage() === "Nenhum usuário encontrado com o email fornecido.") {
                 $this->redirectWithErrorLogin("3");
             }
         }
     }
 
-    
+    public function sendPaymentProof(array $PaymentProof): void
+    {
+        try {
+            session_start();
+            $student = $_SESSION["student"];
+            $this->service->sendPayment_proof($student, $PaymentProof);
+        } catch (\Throwable $th) {
+            //throw $th;
+        }
+    }
+
+
 
     private function redirectWithErrorLogin(string $code): void
     {
