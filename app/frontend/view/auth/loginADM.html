@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Administrativo - Painel de Controle</title>
+    <!-- Carregando Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregando a fonte Inter do Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Carregando ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 selection:bg-amber-500 selection:text-slate-950 relative overflow-hidden">
+
+    <!-- Efeito sutil de brilho de fundo para diferenciar a área restrita -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[250px] bg-amber-500/10 blur-[100px] pointer-events-none"></div>
+
+    <!-- Container Principal Centralizado -->
+    <main class="w-full max-w-md bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-2xl border border-slate-800 border-t-2 border-t-amber-500 p-6 sm:p-8 relative z-10 transition-all">
+        
+        <!-- Badge de Área Restrita -->
+        <div class="flex justify-center mb-5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                Área Restrita
+            </span>
+        </div>
+
+        <!-- Cabeçalho da Tela de Login ADM -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 mb-4">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">
+                Portal Administrativo
+            </h1>
+            <p class="text-sm text-slate-400 mt-1.5">
+                Autentique-se com suas credenciais de gestão
+            </p>
+        </header>
+
+        <!-- Caixa de Feedback Visual (Mensagens de Erro ou Sucesso) -->
+        <div id="feedback-box" role="alert" class="hidden mb-6 p-4 rounded-xl text-sm font-medium flex items-start gap-3 transition-all duration-300">
+            <i id="feedback-icon" data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+            <span id="feedback-message"></span>
+        </div>
+
+        <!-- Formulário de Login ADM preparado para rotas no Backend -->
+        <form id="admin-login-form" action="backend/admin/login" method="POST" novalidate class="space-y-5">
+            
+            <!-- Campo de E-mail Corporativo -->
+            <div>
+                <label for="email" class="block text-sm font-medium text-slate-300 mb-1.5">
+                    E-mail Administrativo
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                        <i data-lucide="mail" class="w-5 h-5"></i>
+                    </div>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        autocomplete="email"
+                        placeholder="admin@empresa.com"
+                        required
+                        class="w-full pl-11 pr-4 py-3 bg-slate-950/60 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
+                    >
+                </div>
+                <p id="email-error" class="hidden text-xs text-rose-400 mt-1.5 font-medium">
+                    Por favor, insira um e-mail administrativo válido.
+                </p>
+            </div>
+
+            <!-- Campo de Senha -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="password" class="block text-sm font-medium text-slate-300">
+                        Senha de Acesso
+                    </label>
+                </div>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        autocomplete="current-password"
+                        placeholder="••••••••"
+                        required
+                        class="w-full pl-11 pr-12 py-3 bg-slate-950/60 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
+                    >
+                    <!-- Botão Mostrar/Ocultar Senha -->
+                    <button 
+                        type="button" 
+                        id="toggle-password"
+                        aria-label="Mostrar ou ocultar senha"
+                        class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 focus:outline-none transition-colors"
+                    >
+                        <i id="eye-icon" data-lucide="eye" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p id="password-error" class="hidden text-xs text-rose-400 mt-1.5 font-medium">
+                    A senha administrativa deve conter pelo menos 6 caracteres.
+                </p>
+            </div>
+
+            <!-- Botão de Entrar -->
+            <button 
+                type="submit" 
+                id="submit-btn"
+                class="w-full py-3 px-4 bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold rounded-xl shadow-md shadow-amber-500/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 focus:ring-offset-slate-900 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <span id="btn-text">Acessar Painel</span>
+                <i id="btn-icon" data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Divisor e Link para voltar ao Login Comum -->
+            <div class="pt-4 mt-2 border-t border-slate-800 text-center">
+                <a 
+                    href="../../../index.html" 
+                    class="inline-flex items-center justify-center gap-1.5 text-sm font-medium text-slate-400 hover:text-amber-400 transition-colors"
+                >
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Voltar para o login de usuário</span>
+                </a>
+            </div>
+        </form>
+    </main>
+
+    <!-- Lógica de Interação e Validação -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const loginForm = document.getElementById('admin-login-form');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const togglePasswordBtn = document.getElementById('toggle-password');
+            const eyeIcon = document.getElementById('eye-icon');
+            
+            const emailError = document.getElementById('email-error');
+            const passwordError = document.getElementById('password-error');
+            
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            
+            const submitBtn = document.getElementById('submit-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnIcon = document.getElementById('btn-icon');
+
+            // Alternar visibilidade da senha
+            togglePasswordBtn.addEventListener('click', () => {
+                const isPassword = passwordInput.getAttribute('type') === 'password';
+                passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+                
+                eyeIcon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            });
+
+            // Exibir mensagens de feedback no topo do formulário
+            function showFeedback(type, message) {
+                feedbackBox.classList.remove(
+                    'hidden', 
+                    'bg-rose-950/60', 'text-rose-300', 'border-rose-800',
+                    'bg-emerald-950/60', 'text-emerald-300', 'border-emerald-800',
+                    'border'
+                );
+
+                feedbackBox.classList.add('border');
+
+                if (type === 'error') {
+                    feedbackBox.classList.add('bg-rose-950/60', 'text-rose-300', 'border-rose-800');
+                    feedbackIcon.setAttribute('data-lucide', 'alert-circle');
+                } else {
+                    feedbackBox.classList.add('bg-emerald-950/60', 'text-emerald-300', 'border-emerald-800');
+                    feedbackIcon.setAttribute('data-lucide', 'check-circle-2');
+                }
+
+                feedbackMessage.textContent = message;
+                lucide.createIcons();
+            }
+
+            // Limpar erros ao digitar
+            emailInput.addEventListener('input', () => {
+                emailError.classList.add('hidden');
+                emailInput.classList.remove('border-rose-500', 'focus:ring-rose-500');
+            });
+
+            passwordInput.addEventListener('input', () => {
+                passwordError.classList.add('hidden');
+                passwordInput.classList.remove('border-rose-500', 'focus:ring-rose-500');
+            });
+
+            // Validação antes de enviar para o backend
+            loginForm.addEventListener('submit', (e) => {
+                feedbackBox.classList.add('hidden');
+                
+                const emailValue = emailInput.value.trim();
+                const passwordValue = passwordInput.value;
+                let isValid = true;
+
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailValue || !emailRegex.test(emailValue)) {
+                    emailError.classList.remove('hidden');
+                    emailInput.classList.add('border-rose-500', 'focus:ring-rose-500');
+                    isValid = false;
+                }
+
+                if (!passwordValue || passwordValue.length < 6) {
+                    passwordError.classList.remove('hidden');
+                    passwordInput.classList.add('border-rose-500', 'focus:ring-rose-500');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    showFeedback('error', 'Acesso negado. Verifique suas credenciais administrativas.');
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                btnText.textContent = 'Verificando privilégios...';
+                btnIcon.setAttribute('data-lucide', 'loader-2');
+                btnIcon.classList.add('animate-spin');
+                lucide.createIcons();
+            });
+        });
+    </script>
+</body>
+</html>
