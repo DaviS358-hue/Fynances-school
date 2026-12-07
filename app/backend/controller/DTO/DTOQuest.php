@@ -17,7 +17,7 @@ class DTOquest
         float $totalPrice,
         DateTime $limitDate
     ) {
-        $this->$idADM = $idADM;
+        $this->idADM = $idADM;
         $this->questName = $questName;
         $this->description = $description;
       

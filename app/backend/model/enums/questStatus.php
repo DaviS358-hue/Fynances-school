@@ -6,5 +6,3 @@ enum  StatusQuest : string{
     case Finalizada = 'finalizada';
 
 }
-
-?>

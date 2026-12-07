@@ -1,14 +1,6 @@
 <?php
 
-require_once __DIR__ . "/../model/entites/User.php";
-require_once __DIR__ . "/../model/entites/mission.php";
-require_once __DIR__ . "/../model/DAO/DAOadm.php";
-require_once __DIR__ . "/../../exception/ExceptionNullResult.php";
-require_once __DIR__ . "/../../model/entites/quest.php";
-require_once __DIR__ . "/../../exception/ExceptionNullNewDate.php";
-require_once __DIR__ . "/../../controller/DTO/DTOQuest.php";
-
-class ServiceADMImpl implements ADMService
+class ServiceADMImpl implements serviceADM
 {
     private DAOadm $userRepository;
 
@@ -52,7 +44,8 @@ class ServiceADMImpl implements ADMService
         if (mb_strlen($questDTO->getDescription(), 'UTF-8') > 1000) {
             throw new LengthException("Description");
         }
-        if (mb_strlen($questDTO->getQuestName())) {
+        $len = mb_strlen($questDTO->getQuestName(), 'UTF-8');
+        if ($len === 0 || $len > 100) {
             throw new LengthException("NameQuest");
         }
 
@@ -62,9 +55,10 @@ class ServiceADMImpl implements ADMService
 
         $quest = new quest(null,$questDTO->getIdADM(),null,$questDTO->getQuestName(),$questDTO->getDescription(),$questDTO->getTotalPrice(),new DateTime(), $questDTO->getLimitDate());
 
-        if (!$this->userRepository->sendQuest($quest)) {
+        $sent = $this->userRepository->sendQuest($quest);
+        if (!$sent) {
             throw new ExceptionNullNewDate("Falha ao enviar a missão.");
         }
-        return $this->userRepository->sendQuest($quest);
+        return $sent;
     }
 }

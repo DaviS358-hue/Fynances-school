@@ -1,7 +1,5 @@
 <?php
 
-require_once  __DIR__ . "/../enums/questStatus.php";
-
 class quest
 {
     private ?int $id;
@@ -21,9 +19,9 @@ class quest
         string $name = '',
         string $description = '',
         float $totalPrice = 0.0,
-        DateTime $originalDate = null,
-        DateTime $limitDate = null,
-        StatusQuest $status = null
+        ?DateTime $originalDate = null,
+        ?DateTime $limitDate = null,
+        ?StatusQuest $status = StatusQuest::Pendente
     ) {
         $this->id = $id;
         $this->admId = $admId;
@@ -31,9 +29,9 @@ class quest
         $this->name = $name;
         $this->description = $description;
         $this->totalPrice = $totalPrice;
-        $this->originalDate = $originalDate ;
-        $this->limitDate = $limitDate ;
-        $this->status = $status;
+        $this->originalDate = $originalDate ?? new DateTime();
+        $this->limitDate = $limitDate ?? new DateTime();
+        $this->status = $status ?? StatusQuest::Pendente;
     }
 
     public function getId(): ?int { return $this->id; }
@@ -42,8 +40,8 @@ class quest
     public function getAdmId(): int { return $this->admId; }
     public function setAdmId(int $admId): void { $this->admId = $admId; }
 
-    public function getStudentId(): int { return $this->studentId; }
-    public function setStudentId(int $studentId): void { $this->studentId = $studentId; }
+    public function getStudentId(): ?int { return $this->studentId; }
+    public function setStudentId(?int $studentId): void { $this->studentId = $studentId; }
 
     public function getName(): string { return $this->name; }
     public function setName(string $name): void { $this->name = $name; }

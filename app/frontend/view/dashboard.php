@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../../vendor/autoload.php';
 session_start();
 ?>
 <!DOCTYPE html>
@@ -18,6 +18,16 @@ session_start();
         <h2 class="text-2xl font-bold text-gray-800 mb-2">Enviar Comprovante</h2>
         <p class="text-sm text-gray-500 mb-6">Selecione a quest concluída e anexe o comprovante do Pix.</p>
 
+        <?php if (isset($_GET['success'])): ?>
+            <p role="status" class="mb-4 text-sm text-emerald-700">
+                <?= htmlspecialchars(is_string($_GET['success']) ? $_GET['success'] : '', ENT_QUOTES, 'UTF-8') ?>
+            </p>
+        <?php elseif (isset($_GET['error'])): ?>
+            <p role="alert" class="mb-4 text-sm text-red-600">
+                <?= htmlspecialchars(is_string($_GET['error']) ? $_GET['error'] : '', ENT_QUOTES, 'UTF-8') ?>
+            </p>
+        <?php endif; ?>
+
         <!-- 
             IMPORTANTE:
             1. action="/quests/comprovante" -> Aponte para a ROTA configurada no seu router.
@@ -28,17 +38,17 @@ session_start();
             <!-- Campo para marcar/selecionar a Quest -->
             <div>
                 <?php if (isset($_SESSION['quests']) && !empty($_SESSION['quests'])): ?>
-                    <label for="quest_nome" class="block text-sm font-medium text-gray-700 mb-1">
+                    <label for="idQuest" class="block text-sm font-medium text-gray-700 mb-1">
                         Qual Quest você está enviando?
                     </label>
-                    <select id="quest_nome" name="quest_nome" required
+                    <select id="idQuest" name="idQuest" required
                         class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
 
                         <option value="" disabled selected>Selecione uma quest...</option>
 
                         <?php foreach ($_SESSION['quests'] as $quest): ?>
-                            <option value="<?= htmlspecialchars($quest->getNome()) ?>">
-                                <?= htmlspecialchars($quest->getNome()) ?>
+                            <option value="<?= htmlspecialchars((string) $quest->getId(), ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($quest->getName(), ENT_QUOTES, 'UTF-8') ?>
                             </option>
                         <?php endforeach; ?>
 

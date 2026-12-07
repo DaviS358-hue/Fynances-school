@@ -1,15 +1,5 @@
 <?php
-require_once __DIR__ . "/../entites/User.php";
-require_once __DIR__ . "/../entites/receipt.php";
-require_once __DIR__ . "/../DAO/DAOStudent.php";
-require_once __DIR__ . "/../entites/student.php";
-require_once __DIR__ . "/../../exception/ExceptionNullResult.php";
-require_once __DIR__ . "/../../../config/ExceptionDatabase.php";
-require_once __DIR__ . "/../../entites/quest.php";
-require_once __DIR__ . "/../../entites/recipientStudent.php";
-require_once __DIR__ . "/../../exception/ExceptionAlreadyExist.php";
-require_once __DIR__ . "/../../entites/PaymentProof.php";
-require_once __DIR__ . "/../../enums/questStatus.php";
+
 class DaoStudentIMPL implements DAOstudent
 {
     private PDO $conn;
@@ -28,21 +18,27 @@ class DaoStudentIMPL implements DAOstudent
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($result) {
-                return new Student($result['id'], $result['nome'], $result['email'], $result['password'], $result['admId']);
+                return new Student(
+                    (int) $result['id'],
+                    $result['nome'],
+                    $result['email'],
+                    $result['password'],
+                    [],
+                    (int) $result['admId']
+                );
             }
 
             return null;
-        } catch (\PDOException $th) {
-            error_log("Database connection error: " . $th->getMessage(), $th->getCode(), $th->getFile(), $th->getLine());
-            throw new ExceptionDatabase("Erro ao buscar estudante: " . $th->getMessage());
+        } catch (PDOException $e) {
+            error_log("Database connection error: " . $e->getMessage());
+            throw new ExceptionDatabase("Erro ao buscar estudante: " . $e->getMessage());
         }
     }
-
 
     public function findQuest(int $studentId): ?array
     {
         try {
-            $stmt = $this->conn->prepare("SELECT * FROM quest WHERE student_id = :studentId");
+            $stmt = $this->conn->prepare("SELECT * FROM quest WHERE student_idstudent = :studentId");
             $stmt->bindValue(':studentId', $studentId, PDO::PARAM_INT);
             $stmt->execute();
 
@@ -57,95 +53,100 @@ class DaoStudentIMPL implements DAOstudent
                     $row['name'],
                     $row['description'],
                     (float) $row['price_total'],
-                    $row['originalDate'],
-                    $row['limitDate'],
-                    $row['status']
+                    new DateTime($row['originalDate']),
+                    new DateTime($row['limitDate']),
+                    StatusQuest::from((string) $row['status'])
                 );
             }
 
             return $quests;
         } catch (PDOException $e) {
-            error_log("Database connection error: " . $e->getMessage(), $e->getCode(), $e->getFile(), $e->getLine());
+            error_log("Database connection error: " . $e->getMessage());
             throw new ExceptionDatabase("Erro ao buscar tarefas: " . $e->getMessage());
         }
     }
 
-
-
-
-    
     public function sendReceipt(PaymentProof $proof, User $student): ?bool
     {
-        if (!($student instanceof Student)) {
+        if (!$student instanceof Student) {
             throw new InvalidArgumentException("Esperado uma instância de Student.");
         }
+        if ($proof->getStudentId() !== $student->getId()) {
+            throw new InvalidArgumentException("O comprovante deve pertencer ao estudante autenticado.");
+        }
+
         try {
             $this->conn->beginTransaction();
 
-            // 1. Insere o comprovante enviado pelo aluno na tabela payment_proof
-            $sqlProof = "INSERT INTO payment_proof (quest_idquest, student_idstudent, CodePix, EmailSended, DatePaid) 
-            VALUES (:quest_idquest, :student_idstudent, :CodePix, :EmailSended, :DatePaid)";
+            $sqlQuest = "SELECT priceTotal, `status` FROM quest
+                WHERE idquest = :quest_idquest AND student_idstudent = :student_idstudent
+                FOR UPDATE";
+            $stmtQuest = $this->conn->prepare($sqlQuest);
+            $stmtQuest->bindValue(':quest_idquest', $proof->getIdQuest(), PDO::PARAM_INT);
+            $stmtQuest->bindValue(':student_idstudent', $student->getId(), PDO::PARAM_INT);
+            $stmtQuest->execute();
+            $questRow = $stmtQuest->fetch(PDO::FETCH_ASSOC);
+
+            if (!$questRow) {
+                throw new DomainException("A quest não pertence a este estudante.");
+            }
+
+            $currentStatus = StatusQuest::from((string) $questRow['status']);
+            $remainingBalance = (string) $questRow['priceTotal'];
+            if ($currentStatus !== StatusQuest::Pendente || bccomp($remainingBalance, '0.00', 2) <= 0) {
+                throw new DomainException("Não é possível pagar uma quest quitada ou finalizada.");
+            }
+
+            $valuePaid = number_format($proof->getValuePaid(), 2, '.', '');
+            if (bccomp($valuePaid, '0.00', 2) <= 0) {
+                throw new InvalidArgumentException("O valor pago deve ser maior que zero.");
+            }
+            if (bccomp($valuePaid, $remainingBalance, 2) > 0) {
+                throw new InvalidArgumentException("O valor informado excede o saldo pendente da quest.");
+            }
+
+            $newBalance = bcsub($remainingBalance, $valuePaid, 2);
+            $newStatus = bccomp($newBalance, '0.00', 2) === 0
+                ? StatusQuest::Zerado
+                : StatusQuest::Pendente;
+
+            $sqlProof = "INSERT INTO payment_proof
+                (quest_idquest, student_idstudent, CodePix, EmailSended, ValuePaid, DatePaid)
+                VALUES (:quest_idquest, :student_idstudent, :CodePix, :EmailSended, :ValuePaid, :DatePaid)";
             $stmtProof = $this->conn->prepare($sqlProof);
-            $stmtProof->bindValue(':quest_idquest', $proof->getQuestId(), PDO::PARAM_INT);
+            $stmtProof->bindValue(':quest_idquest', $proof->getIdQuest(), PDO::PARAM_INT);
             $stmtProof->bindValue(':student_idstudent', $proof->getStudentId(), PDO::PARAM_INT);
-            $stmtProof->bindValue(':CodePix', $proof->getIdCodePix());
-            $stmtProof->bindValue(':EmailSended', $proof->getValuePaid());
-            $stmtProof->bindValue(':DatePaid', $proof->getPaidAt()->format('Y-m-d'), PDO::PARAM_STR);
+            $stmtProof->bindValue(':CodePix', $proof->getCodePix(), PDO::PARAM_STR);
+            $stmtProof->bindValue(':EmailSended', $proof->getEmail(), PDO::PARAM_STR);
+            $stmtProof->bindValue(':ValuePaid', $valuePaid, PDO::PARAM_STR);
+            $stmtProof->bindValue(':DatePaid', $proof->getPaidAt()->format('Y-m-d H:i:s'), PDO::PARAM_STR);
             $stmtProof->execute();
 
-            //2. Atualiza o status da tarefa na tabela quest e o valor restante
-            $sqlQuest = "UPDATE quest SET `status` = :statusQuest, priceTotal = priceTotal - :valuePaid WHERE idquest = :quest_idquest AND student_idstudent = :student_idstudent";
-            $stmtQuest = $this->conn->prepare($sqlQuest);
-            $stmtQuest->bindValue(':valuePaid', $proof->getValuePaid(), PDO::PARAM_INT);
-            $stmtQuest->bindValue(':quest_idquest', $proof->getQuestId(), PDO::PARAM_INT);
-            $stmtQuest->bindValue(':student_idstudent', $student->getId(), PDO::PARAM_INT);
-            $stmtQuest->bindValue(':status', $this->DiscouverStatusQuest($proof->getValuePaid(),$proof->getIdQuest(),$student)->value,PDO::PARAM_STR);
-            $stmtQuest->execute();
+            $sqlUpdate = "UPDATE quest SET `status` = :statusQuest, priceTotal = :priceTotal
+                WHERE idquest = :quest_idquest AND student_idstudent = :student_idstudent";
+            $stmtUpdate = $this->conn->prepare($sqlUpdate);
+            $stmtUpdate->bindValue(':statusQuest', $newStatus->value, PDO::PARAM_STR);
+            $stmtUpdate->bindValue(':priceTotal', $newBalance, PDO::PARAM_STR);
+            $stmtUpdate->bindValue(':quest_idquest', $proof->getIdQuest(), PDO::PARAM_INT);
+            $stmtUpdate->bindValue(':student_idstudent', $student->getId(), PDO::PARAM_INT);
+            $stmtUpdate->execute();
 
             $this->conn->commit();
             return true;
         } catch (PDOException $e) {
-            $this->conn->rollBack();
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log("Database connection error: " . $e->getMessage());
             if ($e->getCode() === '23000') {
                 throw new ExceptionAlreadyExist("Este comprovante Pix já foi enviado anteriormente.");
             }
             throw new ExceptionDatabase("Erro ao registrar comprovante de pagamento: " . $e->getMessage());
-            return false;
-        }
-    }
-
-
-
-    
-    //Esse método retona o status atual da quest
-    private function DiscouverStatusQuest(int $valuePaid, int $questId, student $Student): StatusQuest 
-    {
-        $sql = "SELECT priceTotal , `status` FROM quest WHERE idquest = :idquest AND  student_idstudent = :student_idstudent";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(':idquest', $questId, PDO::PARAM_INT);
-        $stmt->bindValue(':student_idstudent', $Student->getId(), PDO::PARAM_INT);
-        $stmt->execute();
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-        $priceTotal = $result['priceTotal'];
-        $rest = bcsub($priceTotal, $valuePaid, 2);
-
-        $quest = $this->findQuestInArray($Student, $questId);
-        if ($rest == 0) {
-            $quest->setStatus(StatusQuest::Zerado);
-            return $quest->getStatus();
-        }
-            $quest->setStatus(StatusQuest::Pendente);
-            return $quest->getStatus();
-        
-    }
-
-    //Encontra o a quest desejada, percorrendo uma vetor de quest em student, verificando pelo id;
-    private function findQuestInArray(student $student, int $idquest) : quest {
-        $arrayQuest = $student->getQuest();
-        foreach($arrayQuest as $quest){
-            if ($quest->getid()== $idquest) {
-                return $quest;
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
             }
+            throw $e;
         }
     }
 }

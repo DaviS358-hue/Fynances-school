@@ -33,6 +33,11 @@ abstract class User
         return $this->nome;
     }
 
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
     public function setNome(string $nome): void
     {
         $this->nome = $nome;

@@ -1,7 +1,5 @@
 <?php
 
-require_once 'User.php';
-
 class student extends User
 {
     
@@ -9,12 +7,13 @@ class student extends User
 
     public function __construct(
         ?int $id = null,
-        string $name = '',
-        string $password = '',
+        string $nome = '',
         string $email = '',
+        string $password = '',
+        array $quest = [],
         ?int $adm_id = null
     ) {
-        parent::__construct($id, $name, $email, $password);
+        parent::__construct($id, $nome, $email, $password, $quest);
         $this->adm_id = $adm_id;
     }
 

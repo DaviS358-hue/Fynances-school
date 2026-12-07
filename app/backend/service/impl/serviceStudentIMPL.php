@@ -1,14 +1,4 @@
 <?php
-require_once __DIR__ . '/../../../../vendor/autoload.php';
-require_once __DIR__ . "/../model/entites/User.php";
-require_once __DIR__ . "/../model/entites/mission.php";
-require_once __DIR__ . "/../model/DAO/DAOStudent.php";
-require_once __DIR__ . "/../../model/entites/recipientStudent.php";
-require_once __DIR__ . "/../../model/entites/paymentProof.php";
-require_once __DIR__ . "/../../exception/ExceptionNullResult.php";
-require_once __DIR__ . "/../../model/entites/student.php";
-require_once __DIR__ . '/../serviceStudent.php';
-
 use Smalot\PdfParser\Parser;
 use thiagoalessio\TesseractOCR\TesseractOCR;
 
@@ -48,7 +38,12 @@ class serviceStudentIMPL implements serviceStudent
 
     public function findTasks(User $student): ?array
     {
-        $quests = $this->daoStudent->findQuest($student->getId());
+        $studentId = $student->getId();
+        if ($studentId === null) {
+            throw new DomainException("O estudante precisa estar autenticado.");
+        }
+
+        $quests = $this->daoStudent->findQuest($studentId);
 
         if (empty($quests)) {
            return null;
@@ -60,8 +55,32 @@ class serviceStudentIMPL implements serviceStudent
 
     public function sendPayment_proof(student $student, array $paymentProof, int $idQuest): ?bool
     {
-        $proof = $this->extractPaymentProofData($paymentProof, $student->getId(), $idQuest);
+        $studentId = $student->getId();
+        if ($studentId === null) {
+            throw new DomainException("O estudante precisa estar autenticado.");
+        }
+
+        $quest = $this->findQuestById($studentId, $idQuest);
+        $proof = $this->extractPaymentProofData($paymentProof, $studentId, $idQuest);
+        if ($proof->getPaidAt() < $quest->getOriginalDate()) {
+            throw new InvalidArgumentException("A data do pagamento é anterior à criação da quest.");
+        }
+        if ($proof->getPaidAt() > new DateTime()) {
+            throw new InvalidArgumentException("A data do pagamento não pode ser futura.");
+        }
+
         return $this->daoStudent->sendReceipt($proof, $student);
+    }
+
+    private function findQuestById(int $studentId, int $idQuest): quest
+    {
+        foreach ($this->daoStudent->findQuest($studentId) ?? [] as $quest) {
+            if ($quest->getId() === $idQuest) {
+                return $quest;
+            }
+        }
+
+        throw new DomainException("A quest não pertence a este estudante.");
     }
 
     private function extractPaymentProofData(array $arquivo, int $studentId, int $idQuest): paymentProof
@@ -105,8 +124,8 @@ class serviceStudentIMPL implements serviceStudent
         }
         $valuePaid = (float) str_replace(['.', ','], ['', '.'], $matchValor[1]);
 
-        // 3. Extrai o EndToEndId Pix (E seguido por 32 caracteres alfanuméricos)
-        preg_match('/\bE[A-Za-z0-9]{32}\b/i', $textoLimpo, $matchE2E);
+        // 3. Extrai o EndToEndId Pix (32 caracteres no total)
+        preg_match('/\bE[A-Za-z0-9]{31}\b/i', $textoLimpo, $matchE2E);
         if (!isset($matchE2E[0])) {
             throw new Exception('Código da transação Pix (E2E) não encontrado no comprovante.');
         }
@@ -114,14 +133,18 @@ class serviceStudentIMPL implements serviceStudent
 
         // 4. Extrai paidAt (Data e hora, convertendo para DateTime)
         preg_match('/(\d{2}\/\d{2}\/\d{4})(?:\s*(?:às|-)?\s*(\d{2}:\d{2}(?::\d{2})?))?/i', $textoLimpo, $matchData);
-        if (isset($matchData[1])) {
-            $hora = $matchData[2] ?? '00:00:00';
-            if (strlen($hora) === 5) {
-                $hora .= ':00';
-            }
-            $paidAt = DateTime::createFromFormat('d/m/Y H:i:s', "{$matchData[1]} {$hora}") ?: new DateTime();
-        } else {
-            $paidAt = new DateTime();
+        if (!isset($matchData[1])) {
+            throw new InvalidArgumentException("Não foi possível identificar a data do pagamento no comprovante.");
+        }
+
+        $hora = $matchData[2] ?? '00:00:00';
+        if (strlen($hora) === 5) {
+            $hora .= ':00';
+        }
+        $paidAt = DateTime::createFromFormat('!d/m/Y H:i:s', "{$matchData[1]} {$hora}");
+        $dateErrors = DateTime::getLastErrors();
+        if ($paidAt === false || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
+            throw new InvalidArgumentException("A data do pagamento no comprovante é inválida.");
         }
 
         return new paymentProof(

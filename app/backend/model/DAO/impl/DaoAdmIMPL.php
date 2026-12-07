@@ -29,7 +29,7 @@ class DaoAdmIMPL implements DAOadm
 
             return null;
         } catch (\PDOException $th) {
-            error_log("Database connection error: " . $th->getMessage(), $th->getCode(), $th->getFile(), $th->getLine());
+            error_log("Database connection error: " . $th->getMessage());
             throw new ExceptionDatabase("Erro ao buscar administrador: " . $th->getMessage());
         }
     }
@@ -50,7 +50,8 @@ class DaoAdmIMPL implements DAOadm
                         $result['full_name'],
                         $result['email'],
                         $result['password'],
-                        $result['adm_id']
+                        [],
+                        (int) $result['adm_id']
                     );
                 }
                 return $students;
@@ -58,7 +59,7 @@ class DaoAdmIMPL implements DAOadm
 
             return null;
         } catch (\PDOException $e) {
-            error_log("Database connection error: " . $e->getMessage(), $e->getCode(), $e->getFile(), $e->getLine());
+            error_log("Database connection error: " . $e->getMessage());
             throw new ExceptionDatabase("Erro ao buscar estudantes: " . $e->getMessage());
         }
     }
@@ -73,11 +74,12 @@ class DaoAdmIMPL implements DAOadm
 
             $stmt = $this->conn->prepare($sql);
             $stmt->bindValue(':adm_id', $quest->getAdmId(), PDO::PARAM_INT);
-            $stmt->bindValue(':student_id', $quest->getStudentId(), PDO::PARAM_INT);
+            $studentId = $quest->getStudentId();
+            $stmt->bindValue(':student_id', $studentId, $studentId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $stmt->bindValue(':name', $quest->getName());
             $stmt->bindValue(':description', $quest->getDescription());
             $stmt->bindValue(':total_price', $quest->getTotalPrice());
-            $stmt->bindValue(':original_date', $quest->getOriginalDate());
+            $stmt->bindValue(':original_date', $quest->getOriginalDate()->format('Y-m-d H:i:s'), PDO::PARAM_STR);
             $stmt->bindValue(':limit_date', $quest->getLimitDate()->format('Y-m-d'),PDO::PARAM_STR);
             $stmt->bindValue(':status', $quest->getStatus()->value,PDO::PARAM_STR);
 
@@ -85,8 +87,10 @@ class DaoAdmIMPL implements DAOadm
             $this->conn->commit();
             return true;
         } catch (PDOException $e) {
-            $this->conn->rollBack();
-            error_log("Database connection error: " . $e->getMessage(), $e->getCode(), $e->getFile(), $e->getLine());
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log("Database connection error: " . $e->getMessage());
             throw new ExceptionDatabase("Erro ao enviar missão: " . $e->getMessage());
         }
     }

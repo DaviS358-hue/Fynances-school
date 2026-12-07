@@ -6,4 +6,3 @@ class ExceptionNullResult extends RuntimeException
         parent::__construct($message);
     }
 }
-?>
