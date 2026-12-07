@@ -226,5 +226,129 @@
             });
         });
     </script>
+    <!-- Lógica de Interação e Validação -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const loginForm = document.getElementById('login-form');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const togglePasswordBtn = document.getElementById('toggle-password');
+            const eyeIcon = document.getElementById('eye-icon');
+            
+            const emailError = document.getElementById('email-error');
+            const passwordError = document.getElementById('password-error');
+            
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            
+            const submitBtn = document.getElementById('submit-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnIcon = document.getElementById('btn-icon');
+
+            // Alternar visibilidade da senha
+            togglePasswordBtn.addEventListener('click', () => {
+                const isPassword = passwordInput.getAttribute('type') === 'password';
+                passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+                
+                eyeIcon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            });
+
+            // Exibir mensagens de feedback no topo do formulário
+            function showFeedback(type, message) {
+                feedbackBox.classList.remove(
+                    'hidden', 
+                    'bg-rose-50', 'text-rose-700', 'border-rose-200', 'dark:bg-rose-950/50', 'dark:text-rose-300', 'dark:border-rose-800',
+                    'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'dark:bg-emerald-950/50', 'dark:text-emerald-300', 'dark:border-emerald-800',
+                    'border'
+                );
+
+                feedbackBox.classList.add('border');
+
+                if (type === 'error') {
+                    feedbackBox.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200', 'dark:bg-rose-950/50', 'dark:text-rose-300', 'dark:border-rose-800');
+                    feedbackIcon.setAttribute('data-lucide', 'alert-circle');
+                } else {
+                    feedbackBox.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'dark:bg-emerald-950/50', 'dark:text-emerald-300', 'dark:border-emerald-800');
+                    feedbackIcon.setAttribute('data-lucide', 'check-circle-2');
+                }
+
+                feedbackMessage.textContent = message;
+                lucide.createIcons();
+            }
+
+            // --- LEITURA DOS ERROS VINDOS DO PHP VIA GET ---
+            const urlParams = new URLSearchParams(window.location.search);
+            const errorCode = urlParams.get('error') || urlParams.get('erro');
+
+            if (errorCode) {
+                const errorMessages = {
+                    '1': 'Erro interno no servidor ao conectar com o banco de dados. Tente novamente mais tarde.',
+                    '2': 'O formato do e-mail informado é inválido.',
+                    '3': 'E-mail ou senha incorretos. Verifique suas credenciais.',
+                    '4': 'A senha informada é inválida.',
+                    
+                };
+
+                const message = errorMessages[errorCode] || 'Ocorreu um erro inesperado ao tentar fazer login.';
+                showFeedback('error', message);
+
+                // Limpa o parâmetro da URL para a mensagem não reaparecer se o usuário der F5
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            // ----------------------------------------------
+
+            // Limpar erros ao digitar
+            emailInput.addEventListener('input', () => {
+                emailError.classList.add('hidden');
+                emailInput.classList.remove('border-rose-500', 'focus:ring-rose-500');
+            });
+
+            passwordInput.addEventListener('input', () => {
+                passwordError.classList.add('hidden');
+                passwordInput.classList.remove('border-rose-500', 'focus:ring-rose-500');
+            });
+
+            // Validação antes de enviar para o backend
+            loginForm.addEventListener('submit', (e) => {
+                feedbackBox.classList.add('hidden');
+                
+                const emailValue = emailInput.value.trim();
+                const passwordValue = passwordInput.value;
+                let isValid = true;
+
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailValue || !emailRegex.test(emailValue)) {
+                    emailError.classList.remove('hidden');
+                    emailInput.classList.add('border-rose-500', 'focus:ring-rose-500');
+                    isValid = false;
+                }
+
+                if (!passwordValue || passwordValue.length < 6) {
+                    passwordError.classList.remove('hidden');
+                    passwordInput.classList.add('border-rose-500', 'focus:ring-rose-500');
+                    isValid = false;
+                }
+
+                // Bloqueia o envio apenas se a validação falhar
+                if (!isValid) {
+                    e.preventDefault();
+                    showFeedback('error', 'Verifique os campos destacados antes de continuar.');
+                    return;
+                }
+
+                // Feedback visual de carregamento enquanto o navegador envia o POST
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                btnText.textContent = 'Autenticando...';
+                btnIcon.setAttribute('data-lucide', 'loader-2');
+                btnIcon.classList.add('animate-spin');
+                lucide.createIcons();
+            });
+        });
+    </script>
 </body>
 </html>

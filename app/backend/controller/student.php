@@ -1,5 +1,5 @@
 <?php
-
+session_start();
 require_once __DIR__ . "/../service/serviceStudent.php";
 require_once __DIR__ . "/../model/entites/student.php";
 
@@ -16,27 +16,29 @@ class StudentController
     public function authenticate(string $email, string $password): void
     {
         try {
-            $student = $this->service->findbyemail($email, $password);
-
-            // Exemplo de sucesso: iniciar sessão e redirecionar
-            // $_SESSION['student_id'] = $student->getId();
-            // header("Location: ../../dashboard.php");
-            // exit;
-
+            $_SESSION["student"] = $this->service->findbyemail($email, $password);
+            $_SESSION["quests"] = $this->service->Findtasks($_SESSION["student"]);
+            header("Location: ../../frontend/view/student/dashboard.php");
+            exit();          
         } catch (\ExceptionDatabase $e) {
-            $this->redirectWithError("1");
+            $this->redirectWithErrorLogin("1");
         } catch (\InvalidArgumentException $e) {
             if ($e->getMessage() === "Email") {
-                $this->redirectWithError("2");
+                $this->redirectWithErrorLogin("2");
             } elseif ($e->getMessage() === "Password") {
-                $this->redirectWithError("4");
+                $this->redirectWithErrorLogin("4");
             } 
         } catch (\ExceptionNullResult $e) {
-            $this->redirectWithError("3");
+            
+            if ($e->getMessage() === "Nenhum usuário encontrado com o email fornecido.") {
+                $this->redirectWithErrorLogin("3");
+            }
         }
     }
 
-    private function redirectWithError(string $code): void
+    
+
+    private function redirectWithErrorLogin(string $code): void
     {
         header("Location: " . self::ERROR_REDIRECT_URL . $code);
         exit();

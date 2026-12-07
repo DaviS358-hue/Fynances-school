@@ -34,12 +34,12 @@ class serviceStudent implements StudentService
         return $user;
     }
 
-    public function findTasks(User $student): array
+    public function findTasks(User $student): ?array
     {
         $quests = $this->daoStudent->findQuest($student->getId());
 
         if (empty($quests)) {
-            throw new ExceptionNullResult("No quests found");
+           return null;
         }
 
         return $quests;

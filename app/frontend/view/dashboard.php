@@ -1,0 +1,91 @@
+<?php
+session_start();
+?>
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enviar Comprovante Pix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Enviar Comprovante</h2>
+        <p class="text-sm text-gray-500 mb-6">Selecione a quest concluída e anexe o comprovante do Pix.</p>
+
+        <!-- 
+            IMPORTANTE:
+            1. action="/quests/comprovante" -> Aponte para a ROTA configurada no seu router.
+            2. enctype="multipart/form-data" -> Obrigatório para envio de arquivos!
+        -->
+        <form action="/quests/comprovante" method="POST" enctype="multipart/form-data" class="space-y-5">
+
+            <!-- Campo para marcar/selecionar a Quest -->
+            <div>
+                <?php if (isset($_SESSION['quests']) && !empty($_SESSION['quests'])): ?>
+                    <label for="quest_nome" class="block text-sm font-medium text-gray-700 mb-1">
+                        Qual Quest você está enviando?
+                    </label>
+                    <select id="quest_nome" name="quest_nome" required
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+                        <option value="" disabled selected>Selecione uma quest...</option>
+
+                        <?php foreach ($_SESSION['quests'] as $quest): ?>
+                            <option value="<?= htmlspecialchars($quest->getNome()) ?>">
+                                <?= htmlspecialchars($quest->getNome()) ?>
+                            </option>
+                        <?php endforeach; ?>
+
+                    </select>
+                <?php else: ?>
+                    <p class="text-sm text-red-500">Nenhuma quest disponível para envio.</p>
+                <?php endif; ?>
+            </div>
+
+            <!-- Campo de Upload do Comprovante -->
+            <div>
+                <label for="comprovante" class="block text-sm font-medium text-gray-700 mb-1">
+                    Comprovante do Pix (Imagem ou PDF)
+                </label>
+                <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-emerald-500 transition-colors">
+                    <div class="space-y-1 text-center">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <div class="flex text-sm text-gray-600 justify-center">
+                            <label for="comprovante" class="relative cursor-pointer bg-white rounded-md font-medium text-emerald-600 hover:text-emerald-500">
+                                <span>Selecionar arquivo</span>
+                                <input id="comprovante" name="comprovante" type="file" accept="image/*,.pdf" required class="sr-only" onchange="mostrarNomeArquivo(this)">
+                            </label>
+                        </div>
+                        <p id="nome-arquivo" class="text-xs text-gray-500">PNG, JPG ou PDF até 5MB</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botão de Enviar -->
+            <button type="submit"
+                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors shadow-sm">
+                Enviar Comprovante
+            </button>
+        </form>
+    </div>
+
+    <!-- Script simples apenas para mostrar o nome do arquivo selecionado na tela -->
+    <script>
+        function mostrarNomeArquivo(input) {
+            const label = document.getElementById('nome-arquivo');
+            if (input.files && input.files.length > 0) {
+                label.textContent = "Arquivo selecionado: " + input.files[0].name;
+                label.classList.add('text-emerald-600', 'font-medium');
+            }
+        }
+    </script>
+</body>
+
+</html>
