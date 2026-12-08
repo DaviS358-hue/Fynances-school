@@ -190,6 +190,25 @@
                 lucide.createIcons();
             }
 
+            // Ler parâmetros de erro vindos do backend (?error=1..4)
+            const urlParams = new URLSearchParams(window.location.search);
+            const errorCode = urlParams.get('error');
+
+            if (errorCode) {
+                const errorMessages = {
+                    '1': 'Erro interno no servidor ao tentar autenticar. Tente novamente mais tarde.',
+                    '2': 'O e-mail administrativo informado é inválido.',
+                    '3': 'Nenhum administrador encontrado com o e-mail fornecido.',
+                    '4': 'A senha administrativa informada está incorreta.'
+                };
+
+                const message = errorMessages[errorCode] || 'Não foi possível concluir o acesso administrativo.';
+                showFeedback('error', message);
+
+                // Limpa o ?error= da barra de endereço sem recarregar a página
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
             // Limpar erros ao digitar
             emailInput.addEventListener('input', () => {
                 emailError.classList.add('hidden');

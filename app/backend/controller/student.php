@@ -2,7 +2,7 @@
 
 class StudentController
 {
-    private const ERROR_REDIRECT_URL = "../../index.php?error=";
+    private const ERROR_REDIRECT_URL = "../../index.html?error=";
     private const PAYMENT_REDIRECT_URL = "../../frontend/view/dashboard.php";
     private const DASHBOARD_ERROR_URL = "../../frontend/view/dashboard.php?error=";
     private serviceStudent $service;

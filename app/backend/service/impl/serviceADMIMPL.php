@@ -14,7 +14,7 @@ class ServiceADMImpl implements serviceADM
     public function getUserByEmail(string $email, string $password): ?User
     {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidArgumentException("Email inválido: $email");
+            throw new InvalidArgumentException("Email");
         }
 
         $user = $this->userRepository->findByEmail($email);
@@ -23,7 +23,7 @@ class ServiceADMImpl implements serviceADM
         }
 
         if (!password_verify($password, $user->getPassword())) {
-            throw new InvalidArgumentException("Senha incorreta para o email fornecido.");
+            throw new InvalidArgumentException("Password");
         }
 
         return $user;
