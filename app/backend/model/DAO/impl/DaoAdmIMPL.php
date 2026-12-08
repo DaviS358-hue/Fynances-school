@@ -34,6 +34,7 @@ class DaoAdmIMPL implements DAOadm
         }
     }
 
+    //rever aplicação do método findStudent, devido ao fato dele não retornar as quests do estudante, apenas os estudantes do adm
     public function findStudent(int $idAdm): ?array
     {
         try {

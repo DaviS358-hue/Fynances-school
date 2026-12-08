@@ -1,4 +1,5 @@
 <?php
+//comprovante enviado pelo cliente, que será registrado no banco de dados
 class paymentProof{
     private int $id;
     private int $studentId;
