@@ -29,17 +29,18 @@ class ServiceADMImpl implements serviceADM
         return $user;
     }
 
-    public function findStudentById(int $idAdm): ?array
+    public function findStudentById(int $idAdm): array
     {
-        if (!$this->userRepository->findStudent($idAdm)) {
+        $result = $this->userRepository->findStudent($idAdm);
+        if (!$result) {
             throw new ExceptionNullResult("Nenhum estudante encontrado para o administrador fornecido.");
         }
-        return $this->userRepository->findStudent($idAdm);
+        return $result;
     }
 
 
 
-    public function sendQuest(DTOquest $questDTO): ?bool
+    public function sendQuest(DTOquest $questDTO): void
     {
         if (mb_strlen($questDTO->getDescription(), 'UTF-8') > 1000) {
             throw new LengthException("Description");
@@ -59,6 +60,6 @@ class ServiceADMImpl implements serviceADM
         if (!$sent) {
             throw new ExceptionNullNewDate("Falha ao enviar a missão.");
         }
-        return $sent;
+        
     }
 }
