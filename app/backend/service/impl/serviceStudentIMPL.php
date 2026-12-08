@@ -53,7 +53,7 @@ class serviceStudentIMPL implements serviceStudent
         return $quests;
     }
 
-    public function sendPayment_proof(student $student, array $paymentProof, int $idQuest): ?bool
+    public function sendPayment_proof(student $student, array $paymentProof, int $idQuest): int
     {
         $studentId = $student->getId();
         if ($studentId === null) {
@@ -69,7 +69,7 @@ class serviceStudentIMPL implements serviceStudent
             throw new InvalidArgumentException("A data do pagamento não pode ser futura.");
         }
 
-        return $this->daoStudent->sendReceipt($proof, $student);
+        return $this->daoStudent->sendPaymentProof($proof, $student);
     }
 
     private function findQuestById(int $studentId, int $idQuest): quest
@@ -86,11 +86,11 @@ class serviceStudentIMPL implements serviceStudent
     private function extractPaymentProofData(array $arquivo, int $studentId, int $idQuest): paymentProof
     {
         if (!isset($arquivo['error']) || $arquivo['error'] !== UPLOAD_ERR_OK) {
-            throw new Exception('Erro ao enviar o arquivo do comprovante.');
+            throw new ExceptionFileErro('Erro ao enviar o arquivo do comprovante.');
         }
 
         if (empty($arquivo['tmp_name']) || !is_uploaded_file($arquivo['tmp_name']) && !is_file($arquivo['tmp_name'])) {
-            throw new Exception('Arquivo do comprovante não encontrado.');
+            throw new ExceptionFileErro('Arquivo do comprovante não encontrado.');
         }
 
         // Valida o MIME type real do arquivo no servidor
@@ -98,7 +98,7 @@ class serviceStudentIMPL implements serviceStudent
         $mimeType = $finfo->file($arquivo['tmp_name']);
 
         if (!in_array($mimeType, self::TIPOS_PERMITIDOS, true)) {
-            throw new Exception('Formato inválido. Envie o comprovante em PDF, PNG ou JPEG.');
+            throw new ExceptionFileErro('Formato inválido. Envie o comprovante em PDF, PNG ou JPEG.');
         }
 
         // Extrai o texto bruto conforme o formato (PDF ou Imagem)
@@ -114,20 +114,20 @@ class serviceStudentIMPL implements serviceStudent
         $emailsEncontrados = array_map('strtolower', $matchesEmail[0] ?? []);
 
         if (!in_array(self::EMAIL_DESTINO_OBRIGATORIO, $emailsEncontrados, true)) {
-            throw new Exception('Comprovante inválido: o destinatário do Pix deve ser ' . self::EMAIL_DESTINO_OBRIGATORIO);
+            throw new ExceptionFileErro('Comprovante inválido: o destinatário do Pix deve ser ' . self::EMAIL_DESTINO_OBRIGATORIO);
         }
 
         // 2. Extrai valuePaid (ex: R$ 150,00 -> 150.00)
         preg_match('/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})/', $textoLimpo, $matchValor);
         if (!isset($matchValor[1])) {
-            throw new Exception('Não foi possível identificar o valor pago no comprovante.');
+            throw new ExceptionFileErro('Não foi possível identificar o valor pago no comprovante.');
         }
         $valuePaid = (float) str_replace(['.', ','], ['', '.'], $matchValor[1]);
 
         // 3. Extrai o EndToEndId Pix (32 caracteres no total)
         preg_match('/\bE[A-Za-z0-9]{31}\b/i', $textoLimpo, $matchE2E);
         if (!isset($matchE2E[0])) {
-            throw new Exception('Código da transação Pix (E2E) não encontrado no comprovante.');
+            throw new ExceptionFileErro('Código da transação Pix (E2E) não encontrado no comprovante.');
         }
         $codePix = $matchE2E[0];
 

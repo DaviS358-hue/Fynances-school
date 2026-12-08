@@ -66,7 +66,7 @@ class DaoStudentIMPL implements DAOstudent
         }
     }
 
-    public function sendReceipt(paymentProof $proof, User $student): int
+    public function sendPaymentProof(paymentProof $proof, User $student): int
     {
 
         $this->validateStudentOwnership($proof, $student);

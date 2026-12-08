@@ -16,6 +16,7 @@ return array(
     'Database' => $baseDir . '/app/backend/config/database/Database.php',
     'ExceptionAlreadyExist' => $baseDir . '/app/backend/exception/ExceptionAlreadyExist.php',
     'ExceptionDatabase' => $baseDir . '/app/backend/config/ExceptionDatabase.php',
+    'ExceptionFileErro' => $baseDir . '/app/backend/exception/ExceptionFileErro.php',
     'ExceptionNullNewDate' => $baseDir . '/app/backend/exception/ExceptionNullNewDate.php',
     'ExceptionNullResult' => $baseDir . '/app/backend/exception/ExceptionNullResult.php',
     'RecipientBySistem' => $baseDir . '/app/backend/model/entites/RecipientBySistem.php',

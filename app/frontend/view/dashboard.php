@@ -24,18 +24,41 @@ session_start();
             </p>
         <?php elseif (isset($_GET['error'])): ?>
             <p role="alert" class="mb-4 text-sm text-red-600">
-                <?= htmlspecialchars(is_string($_GET['error']) ? $_GET['error'] : '', ENT_QUOTES, 'UTF-8') ?>
+                <?php
+                $paymentErrors = [
+                    '1' => 'Falha ao enviar o arquivo do comprovante. Tente novamente.',
+                    '2' => 'O arquivo do comprovante não foi encontrado. Selecione-o novamente.',
+                    '3' => 'Formato inválido. Envie o comprovante em PDF, PNG ou JPEG.',
+                    '4' => 'O destinatário do Pix no comprovante não corresponde ao destinatário esperado.',
+                    '5' => 'Não foi possível identificar o valor pago no comprovante.',
+                    '6' => 'O código da transação Pix (E2E) não foi encontrado no comprovante.',
+                    '7' => 'Não foi possível identificar a data do pagamento no comprovante.',
+                    '8' => 'A data do pagamento no comprovante é inválida.',
+                    '9' => 'A data do pagamento é anterior à criação da quest.',
+                    '10' => 'A data do pagamento não pode ser futura.',
+                    '11' => 'A quest selecionada não pertence a este estudante.',
+                    '12' => 'A quest selecionada já foi quitada ou finalizada.',
+                    '13' => 'O valor pago deve ser maior que zero.',
+                    '14' => 'O valor informado excede o saldo pendente da quest.',
+                    '15' => 'Este comprovante Pix já foi enviado anteriormente.',
+                    '16' => 'Faça login para enviar um comprovante de pagamento.',
+                    '17' => 'Não foi possível registrar o comprovante devido a um erro no banco de dados.',
+                    '18' => 'Não foi possível processar o comprovante. Tente novamente.',
+                ];
+                $errorCode = is_string($_GET['error']) ? $_GET['error'] : '';
+                echo htmlspecialchars(
+                    $paymentErrors[$errorCode] ?? 'Ocorreu um erro ao enviar o comprovante.',
+                    ENT_QUOTES,
+                    'UTF-8'
+                );
+                ?>
             </p>
         <?php endif; ?>
 
-        <!-- 
-            IMPORTANTE:
-            1. action="/quests/comprovante" -> Aponte para a ROTA configurada no seu router.
-            2. enctype="multipart/form-data" -> Obrigatório para envio de arquivos!
-        -->
+
         <form action="/quests/comprovante" method="POST" enctype="multipart/form-data" class="space-y-5">
 
-            <!-- Campo para marcar/selecionar a Quest -->
+
             <div>
                 <?php if (isset($_SESSION['quests']) && !empty($_SESSION['quests'])): ?>
                     <label for="idQuest" class="block text-sm font-medium text-gray-700 mb-1">

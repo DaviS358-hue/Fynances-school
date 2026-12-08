@@ -53,6 +53,7 @@ class ComposerStaticInit3ffbe28fb745b145fa2fcd19500ebf5e
         'Database' => __DIR__ . '/../..' . '/app/backend/config/database/Database.php',
         'ExceptionAlreadyExist' => __DIR__ . '/../..' . '/app/backend/exception/ExceptionAlreadyExist.php',
         'ExceptionDatabase' => __DIR__ . '/../..' . '/app/backend/config/ExceptionDatabase.php',
+        'ExceptionFileErro' => __DIR__ . '/../..' . '/app/backend/exception/ExceptionFileErro.php',
         'ExceptionNullNewDate' => __DIR__ . '/../..' . '/app/backend/exception/ExceptionNullNewDate.php',
         'ExceptionNullResult' => __DIR__ . '/../..' . '/app/backend/exception/ExceptionNullResult.php',
         'RecipientBySistem' => __DIR__ . '/../..' . '/app/backend/model/entites/RecipientBySistem.php',
