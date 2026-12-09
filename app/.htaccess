@@ -1,6 +1,6 @@
-DirectoryIndex login.html index.php
+DirectoryIndex index.html
 
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.php [QSA,L]
+RewriteRule ^ backend/index.php [QSA,L]

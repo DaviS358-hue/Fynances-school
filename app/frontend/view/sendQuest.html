@@ -37,7 +37,7 @@
 
             <!-- Link de Navegação para voltar ao Dashboard -->
             <div class="flex items-center">
-                <a href="dashboardADM.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-200 bg-slate-800/80 hover:bg-slate-800 hover:text-amber-400 border border-slate-700 transition-colors">
+                <a href="dashboardADM.php" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-200 bg-slate-800/80 hover:bg-slate-800 hover:text-amber-400 border border-slate-700 transition-colors">
                     <i data-lucide="layout-dashboard" class="w-4 h-4 text-amber-400"></i>
                     <span>Dashboard</span>
                 </a>
@@ -69,7 +69,7 @@
             </div>
 
             <!-- Formulário (ajuste o action conforme a rota do seu index.php) -->
-            <form id="create-quest-form" action="/Create/Quest/ADM" method="POST" novalidate class="space-y-5">
+            <form id="create-quest-form" action="/projetoFinanceiroEscola/Fynances-school/app/Create/Quest/ADM" method="POST" novalidate class="space-y-5">
                 
                 <!-- Nome da Quest -->
                 <div>
@@ -153,12 +153,7 @@
 
                 <!-- Botões de Ação -->
                 <div class="pt-4 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 border-t border-slate-800">
-                    <a 
-                        href="adm.html" 
-                        class="w-full sm:w-auto text-center px-5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                    >
-                        Cancelar
-                    </a>
+                   
 
                     <button 
                         type="submit" 
