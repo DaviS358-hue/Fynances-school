@@ -20,11 +20,11 @@ class DaoStudentIMPL implements DAOstudent
             if ($result) {
                 return new Student(
                     (int) $result['id'],
-                    $result['nome'],
+                    $result['full_name'],
                     $result['email'],
                     $result['password'],
                     [],
-                    (int) $result['admId']
+                    (int) $result['adm_id']
                 );
             }
 
@@ -38,7 +38,7 @@ class DaoStudentIMPL implements DAOstudent
     public function findQuest(int $studentId): ?array
     {
         try {
-            $stmt = $this->conn->prepare("SELECT * FROM quest WHERE student_idstudent = :studentId and where status != 'Finalizado' ORDER BY `limitDate` ASC");
+            $stmt = $this->conn->prepare("SELECT * FROM quest WHERE student_id = :studentId AND `status` != 'Finalizada' ORDER BY `limit_date` ASC");
             $stmt->bindValue(':studentId', $studentId, PDO::PARAM_INT);
             $stmt->execute();
 
@@ -47,14 +47,14 @@ class DaoStudentIMPL implements DAOstudent
 
             foreach ($rows as $row) {
                 $quests[] = new Quest(
-                    (int) $row['idquest'],
-                    (int) $row['adm_idadm'],
-                    (int) $row['student_idstudent'],
+                    (int) $row['id'],
+                    (int) $row['adm_id'],
+                    (int) $row['student_id'],
                     $row['name'],
                     $row['description'],
-                    (float) $row['price_total'],
-                    new DateTime($row['originalDate']),
-                    new DateTime($row['limitDate']),
+                    (float) $row['total_price'],
+                    new DateTime($row['original_date']),
+                    new DateTime($row['limit_date']),
                     StatusQuest::from((string) $row['status'])
                 );
             }
@@ -68,7 +68,6 @@ class DaoStudentIMPL implements DAOstudent
 
     public function sendPaymentProof(paymentProof $proof, User $student): int
     {
-
         $this->validateStudentOwnership($proof, $student);
 
         try {
@@ -103,24 +102,23 @@ class DaoStudentIMPL implements DAOstudent
 
     private function lockAndValidateQuest(paymentProof $proof, int $studentId): string
     {
-        $sql = "SELECT priceTotal, `status` FROM quest
-            WHERE idquest = :quest_idquest AND student_idstudent = :student_idstudent
-            FOR UPDATE";
+        $sql = "SELECT total_price, `status` FROM quest
+                WHERE id = :quest_id AND student_id = :student_id
+                FOR UPDATE";
 
         $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(':quest_idquest', $proof->getIdQuest(), PDO::PARAM_INT);
-        $stmt->bindValue(':student_idstudent', $studentId, PDO::PARAM_INT);
+        $stmt->bindValue(':quest_id', $proof->getIdQuest(), PDO::PARAM_INT);
+        $stmt->bindValue(':student_id', $studentId, PDO::PARAM_INT);
         $stmt->execute();
 
         $questRow = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        //verifica se a quest é null 
         if (!$questRow) {
             throw new DomainException("A quest não pertence a este estudante.");
         }
 
         $currentStatus = StatusQuest::from((string) $questRow['status']);
-        $remainingBalance = (string) $questRow['priceTotal'];
+        $remainingBalance = (string) $questRow['total_price'];
 
         if ($currentStatus == StatusQuest::Finalizada || bccomp($remainingBalance, '0.00', 2) <= 0) {
             throw new DomainException("Não é possível pagar uma quest quitada ou finalizada.");
@@ -154,16 +152,16 @@ class DaoStudentIMPL implements DAOstudent
         $valuePaid = number_format($proof->getValuePaid(), 2, '.', '');
 
         $sql = "INSERT INTO payment_proof
-            (quest_idquest, student_idstudent, CodePix, EmailSended, ValuePaid, DatePaid)
-            VALUES (:quest_idquest, :student_idstudent, :CodePix, :EmailSended, :ValuePaid, :DatePaid)";
+                (quest_id, student_id, code_pix, email_sended, value_paid, date_paid)
+                VALUES (:quest_id, :student_id, :code_pix, :email_sended, :value_paid, :date_paid)";
 
         $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(':quest_idquest', $proof->getIdQuest(), PDO::PARAM_INT);
-        $stmt->bindValue(':student_idstudent', $proof->getStudentId(), PDO::PARAM_INT);
-        $stmt->bindValue(':CodePix', $proof->getCodePix(), PDO::PARAM_STR);
-        $stmt->bindValue(':EmailSended', $proof->getEmail(), PDO::PARAM_STR);
-        $stmt->bindValue(':ValuePaid', $valuePaid, PDO::PARAM_STR);
-        $stmt->bindValue(':DatePaid', $proof->getPaidAt()->format('Y-m-d H:i:s'), PDO::PARAM_STR);
+        $stmt->bindValue(':quest_id', $proof->getIdQuest(), PDO::PARAM_INT);
+        $stmt->bindValue(':student_id', $proof->getStudentId(), PDO::PARAM_INT);
+        $stmt->bindValue(':code_pix', $proof->getCodePix(), PDO::PARAM_STR);
+        $stmt->bindValue(':email_sended', $proof->getEmail(), PDO::PARAM_STR);
+        $stmt->bindValue(':value_paid', $valuePaid, PDO::PARAM_STR);
+        $stmt->bindValue(':date_paid', $proof->getPaidAt()->format('Y-m-d H:i:s'), PDO::PARAM_STR);
         $stmt->execute();
 
         return (int) $this->conn->lastInsertId();
@@ -171,14 +169,14 @@ class DaoStudentIMPL implements DAOstudent
 
     private function updateQuestBalance(int $questId, int $studentId, string $newBalance, StatusQuest $newStatus): void
     {
-        $sql = "UPDATE quest SET `status` = :statusQuest, priceTotal = :priceTotal
-            WHERE idquest = :quest_idquest AND student_idstudent = :student_idstudent";
+        $sql = "UPDATE quest SET `status` = :statusQuest, total_price = :total_price
+                WHERE id = :quest_id AND student_id = :student_id";
 
         $stmt = $this->conn->prepare($sql);
         $stmt->bindValue(':statusQuest', $newStatus->value, PDO::PARAM_STR);
-        $stmt->bindValue(':priceTotal', $newBalance, PDO::PARAM_STR);
-        $stmt->bindValue(':quest_idquest', $questId, PDO::PARAM_INT);
-        $stmt->bindValue(':student_idstudent', $studentId, PDO::PARAM_INT);
+        $stmt->bindValue(':total_price', $newBalance, PDO::PARAM_STR);
+        $stmt->bindValue(':quest_id', $questId, PDO::PARAM_INT);
+        $stmt->bindValue(':student_id', $studentId, PDO::PARAM_INT);
         $stmt->execute();
     }
 
