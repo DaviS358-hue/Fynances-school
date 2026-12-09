@@ -56,7 +56,7 @@ session_start();
         <?php endif; ?>
 
 
-        <form action="/quests/comprovante" method="POST" enctype="multipart/form-data" class="space-y-5">
+        <form action="/Send/Proof/Student" method="POST" enctype="multipart/form-data" class="space-y-5">
 
 
             <div>
